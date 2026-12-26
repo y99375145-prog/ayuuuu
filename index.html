@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>问卷</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0a0a0a;color:#bbb;font-family:"SimSun","宋体",serif;min-height:100vh;display:flex;justify-content:center;align-items:center;overflow:hidden;user-select:none;-webkit-user-select:none}
+#app{width:100%;max-width:700px;height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:20px;z-index:10}
+#title-screen{text-align:center;cursor:pointer;animation:fadeIn 2s}
+#title-screen h1{font-size:3em;letter-spacing:18px;color:#fff;margin-bottom:25px;text-shadow:0 0 25px rgba(255,0,0,.35);font-weight:normal}
+#title-screen p{font-size:1em;color:#555;letter-spacing:6px;animation:blink 2s infinite}
+#quiz-card{width:100%;background:rgba(18,18,18,.92);border:1px solid #2a2a2a;padding:36px 30px;border-radius:4px;animation:fadeIn .4s}
+#q-number{font-size:.85em;color:#666;letter-spacing:3px;margin-bottom:14px}
+#q-text{font-size:1.25em;color:#eee;line-height:1.9;margin-bottom:30px;letter-spacing:1px;min-height:60px;white-space:pre-wrap;font-weight:normal}
+.opt{display:block;width:100%;background:transparent;color:#999;border:1px solid #3a3a3a;padding:14px 18px;margin-bottom:12px;cursor:pointer;font-size:1em;text-align:left;letter-spacing:1px;border-radius:2px;font-family:"SimSun","宋体",serif;font-weight:normal}
+.opt:hover{background:rgba(255,255,255,.06);border-color:#777;color:#fff}
+.ov{position:fixed;top:0;left:0;width:100vw;height:100vh;z-index:999;display:none;justify-content:center;align-items:center;pointer-events:none}
+#bs{background:#000}#ws{background:#fff}
+#js{position:fixed;top:0;left:0;width:100vw;height:100vh;object-fit:cover;z-index:1001;display:none}
+#fl{position:fixed;top:0;left:0;width:100vw;height:100vh;z-index:998;pointer-events:none;overflow:hidden}
+.ft{position:absolute;font-weight:normal;animation:fd linear forwards;white-space:nowrap;font-family:"SimSun","宋体",serif}
+@keyframes fd{from{transform:translateY(-8vh);opacity:0}10%{opacity:1}to{transform:translateY(108vh);opacity:.25}}
+.st{position:absolute;font-weight:normal;white-space:nowrap;animation:flk .45s infinite;font-family:"SimSun","宋体",serif;text-shadow:0 0 10px currentColor,0 0 20px currentColor}
+@keyframes flk{0%,100%{opacity:1}50%{opacity:.25}}
+.cb{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);font-weight:normal;z-index:1002;text-align:center;letter-spacing:4px;animation:fadeIn .3s;pointer-events:none;font-family:"SimSun","宋体",serif;text-shadow:0 0 15px currentColor,0 0 30px currentColor}
+.flash{animation:fa .25s infinite}
+@keyframes fa{0%,100%{opacity:0}15%,30%,55%,75%{opacity:1}20%,45%,65%{opacity:.2}}
+.gl{animation:ga .2s infinite}
+@keyframes ga{0%{transform:translate(0)}25%{transform:translate(-6px,3px);filter:hue-rotate(90deg)}50%{transform:translate(4px,-4px);filter:invert(1)}75%{transform:translate(-3px,-3px)}100%{transform:translate(0)}}
+.sh{animation:sa .08s infinite}
+@keyframes sa{0%,100%{transform:translate(0)}25%{transform:translate(-6px,4px)}50%{transform:translate(5px,-5px)}75%{transform:translate(-4px,-5px)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.15}}
+#es{position:fixed;top:0;left:0;width:100vw;height:100vh;background:#000;z-index:2000;display:none;flex-direction:column;justify-content:center;align-items:center}
+.et{font-size:2.5em;font-weight:normal;letter-spacing:8px;animation:fadeIn 2.5s;text-align:center;line-height:1.8;padding:0 20px;font-family:"SimSun","宋体",serif}
+#music-btn{position:fixed;top:15px;right:15px;z-index:3000;background:rgba(20,20,20,.8);color:#888;border:1px solid #444;padding:8px 14px;cursor:pointer;font-size:.85em;letter-spacing:2px;font-family:"SimSun","宋体",serif;border-radius:3px}
+</style>
+</head>
+<body>
+<button id="music-btn" onclick="toggleMusic()">♪ 音乐开</button>
+<div id="app">
+<div id="title-screen" onclick="start()"><h1>问 卷</h1><p>点 击 开 始</p></div>
+<div id="quiz-card" style="display:none"><div id="q-number"></div><div id="q-text"></div><div id="opts"></div></div>
+</div>
+<div id="bs" class="ov"></div><div id="ws" class="ov"></div>
+<img id="js" src=""><div id="fl"></div>
+<div id="es"><div class="et" id="et"></div></div>
+
+<script>
+const I1="https://i.postimg.cc/vH4vv3TG/IMG-9861.jpg";
+const I2="https://i.postimg.cc/sgF54zbk/IMG-9862.jpg";
+const pre1=new Image();pre1.src=I1;
+const pre2=new Image();pre2.src=I2;
+
+const T={1:{t:"你平常喜欢自己一个人吗？",o:["a. 当然","b. 还可以","c. 不喜欢","d. 锟斤错%&￥@@#"]},2:{t:"今天吃的什么？",o:["a. 喜欢吃的","b. 关你屁事","c. 高奢了一把","d. 嗯/。。'"]},3:{t:"今天有人和你说话了吗？",o:["a. 有","b. 没有","c. 没出门今天","d. 想和你说话"]},4:{t:"你睡觉前有没有听见楼上传来拖重物的声音？",o:["a. 有","b. 每晚都准时出现","c. 没有","d. 一开始很远，现在就在我正上方"]},5:{t:"你会害怕敲门声吗？",o:["a. 不会","b. 会会会啊啊啊￥%#…………%&&&","c. 分情况","d. 你要来吗？"]},6:{t:"你会希望有人一直看着你吗？",o:["a. 偶尔会有一点","b. 不希望，会不自在","c. 如果那个人不眨眼地看我一整天呢","d. 我要他只看着我，永远只能是我"]},7:{t:"你躺在床上，会突然觉得身体很重，动不了吗？",o:["a. 偶尔会，挺吓人的","b. 经常这样，已经习惯了","c. 是胸口压了什么东西","d. 我不是动不了，是不敢动，因为它在看着我"]},8:{t:"对方一直黏着你，你会觉得烦吗？",o:["a. 会，需要个人空间","b. 看程度，太黏会累","c. 偶尔烦，但还是会回消息","d. 不够，我要你吃饭睡觉都在想我"]},9:{t:"你是s还是m？",o:["a. 我是s","b. 我是m","c. 我都可以","d. 我都不是，谢谢。"]},10:{t:"█▓▒░█▓▒░══╬╬══",o:["a. ▓▓你▓▓","b. ERROR_0x7F","c. 锞锞锞锞","d. 烫烫在烫烫"]},11:{t:"如果对方说“你是我的”，你会回什么？",o:["a. 也要我是自己的","b. 笑一下","c. 不是&&&&***）（*&","d. 说好了，那谁都不准反悔"]},12:{t:"你照镜子的时候，会不会觉得镜子里的自己动作慢了一点？",o:["a. 没感觉，挺同步的","b. 有时候眨眼的时机对不上","c. 我抬手，它过一会儿才抬起","d. 我今天早上往左走，它还站在原地"]},13:{t:"你害怕痛吗？",o:["a. 超级怕痛","b. 只要是你，我全都接受","c. 不怕痛","d. 别选这个。"]},14:{t:"你喜欢人身体的哪个部位？",o:["a. 手","b. 腰","c. 内脏","d. 脚"]},15:{t:"你会不会想被一个人完全占有？",o:["a. 不太能接受","b. 看对方是谁","c. 想，但会害怕","d. 把我锁起来也可以，只要是你"]},16:{t:"你为什么喜欢人？？？",o:["a. ？？？？","b. 因为我也是人","c. ＠ ＠ ＠","d. 喜欢喜欢喜欢喜欢喜欢喜欢喜欢喜欢你"]},17:{t:"如果有一天你发现对方不是只看着你，你会？",o:["a. 难过，然后离开","b. 质问，要个答案","c. 先装作不知道","d. 让他再也看不别人"]},18:{t:"为什么为什么为什么为什么为什么为什么为什么",o:["a. 选择我","b. 选择我好不好？","c. 你不喜欢我吗？","d. 为什么不选我。。"]},19:{t:"你希望我怎么证明我爱你？",o:["a. 不用证明，行动能感受到","b. 多说爱我","c. 答应我不离开","d. 把命交给我，这样我才相信"]},20:{t:"你觉得最动听的话是哪一句？",o:["a. “我在”","b. “别怕”","c. “有我在呢”","d. “你只能是我的”"]},H1:{t:"是我",o:["a. 是我","b. 是是我我","c. shishsssssssss是是我嚄嚄噢哦嚄","d. 是我是hi十四说四是是是是是我我我我呜呜呜呜嗡嗡嗡嗡嗡嗡嗡嗡嗡我我我哦我我"]},H2:{t:"不不不不不不不不步步buhuhsuwdw离开离开离开离开离开离开",o:["a. 离开离开离开不不不不不步步不不不不离开","b. 走了走了走了走了","c. 走了走了走了走了走了走了走了走了走了走了走了走了走了走了走了走了走了走了走了走了走了走了走了走了走了走了走了走了","d. zouzouzouxhcyjfg我我我我我▄▄▄▄▄▄你▓▓▓▓▓▓"]}};
+const E={1:{n:"牢笼依赖",c:"#c00"},2:{n:"别怕，▓▓你▓▓",c:"#08f"},3:{n:"▓▒░▓▒░",c:"#808"}};
+let skip5=false,c8=0,c13=0,locked=false,from15b=false,from19c=false;
+let allTimers=[];
+const $=id=>document.getElementById(id);
+const card=$("quiz-card"),qnum=$("q-number"),qtx=$("q-text"),op=$("opts"),bs=$("bs"),ws=$("ws"),js=$("js"),fl=$("fl"),es=$("es"),et=$("et");
+
+let actx=null,bgOn=false,bgTimers=[];
+function ac(){if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();return actx}
+
+// ===== 背景音乐（合成孤独阴郁氛围） =====
+function startBg(){
+  if(bgOn)return;bgOn=true;
+  const ctx=ac();
+  const o1=ctx.createOscillator(),g1=ctx.createGain();
+  o1.type="sine";o1.frequency.value=55;g1.gain.value=0.08;o1.connect(g1);g1.connect(ctx.destination);o1.start();
+  const o2=ctx.createOscillator(),g2=ctx.createGain();
+  o2.type="sine";o2.frequency.value=58.5;g2.gain.value=0.05;o2.connect(g2);g2.connect(ctx.destination);o2.start();
+  bgTimers.push(o1,o2);
+  const notes=[392,370,349,311,294,277,262,247];
+  bgTimers.push(setInterval(()=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type="sine";o.frequency.value=notes[Math.floor(Math.random()*notes.length)]*2;g.gain.value=0.015;g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+3);o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+3.5)},2500));
+  bgTimers.push(setInterval(()=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type="sine";o.frequency.value=40;g.gain.value=0.12;g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.3);o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+0.35)},3800));
+}
+function toggleMusic(){if(!bgOn){startBg();$("music-btn").textContent="♪ 音乐关"}else{stopBg();$("music-btn").textContent="♪ 音乐开"}}
+function stopBg(){bgTimers.forEach(t=>{try{clearInterval(t)}catch(e){}try{t.stop()}catch(e){}});bgTimers=[];bgOn=false}
+
+// ===== 敲门声（清脆真实） =====
+function knock(d){
+  const ctx=ac(),s=ctx.currentTime;
+  for(let t=0;t<d;t+=0.35){
+    const o=ctx.createOscillator(),g=ctx.createGain();
+    o.type="square";o.frequency.value=2200;
+    g.gain.value=0.25;
+    g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+t+0.08);
+    o.connect(g);g.connect(ctx.destination);
+    o.start(s+t);o.stop(s+t+0.09);
+    const o2=ctx.createOscillator(),g2=ctx.createGain();
+    o2.type="sine";o2.frequency.value=180;
+    g2.gain.value=0.3;g2.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+t+0.06);
+    o2.connect(g2);g2.connect(ctx.destination);
+    o2.start(s+t);o2.stop(s+t+0.07);
+  }
+}
+function ring(d){const ctx=ac(),s=ctx.currentTime,n=[880,740,660,880];for(let i=0;i<d*2;i++){const o=ctx.createOscillator(),g=ctx.createGain();o.type="sine";o.frequency.value=n[i%4];g.gain.value=0.25;o.connect(g);g.connect(ctx.destination);const t=s+i*0.3;o.start(t);o.stop(t+0.22)}}
+
+// ===== 特效工具 =====
+function addT(t){allTimers.push(t)}
+function clearFX(){
+  allTimers.forEach(t=>{try{clearTimeout(t)}catch(e){}try{clearInterval(t)}catch(e){}});
+  allTimers=[];
+  fl.innerHTML="";
+  document.querySelectorAll(".cb").forEach(e=>e.remove());
+  document.body.classList.remove("sh","gl");
+  card.classList.remove("gl");
+  js.style.display="none";
+}
+function bf(s,cb){bs.style.display="flex";addT(setTimeout(()=>{bs.style.display="none";if(cb)cb()},s*1000))}
+function wf(s,cb){ws.style.display="flex";addT(setTimeout(()=>{ws.style.display="none";if(cb)cb()},s*1000))}
+function jump(img,ms){js.src=img;js.style.display="block";addT(setTimeout(()=>js.style.display="none",ms||300))}
+function big(txt,c,sz,ms,cb){const d=document.createElement("div");d.className="cb";d.style.color=c;d.style.fontSize=sz;d.textContent=txt;document.body.appendChild(d);addT(setTimeout(()=>{d.remove();if(cb)cb()},ms))}
+function spam(txt,c,d,o={}){const l=o.layer||fl,iv=o.interval||150,end=Date.now()+d*1000;const ti=setInterval(()=>{if(Date.now()>end){clearInterval(ti);if(o.done)o.done();return}for(let i=0;i<(o.per||2);i++){const s=document.createElement("div");if(o.mode==="fall"){s.className="ft";s.style.left=Math.random()*90+"vw";s.style.top="-5vh";s.style.animationDuration=(4+Math.random()*5)+"s"}else{s.className="st";s.style.left=Math.random()*90+"vw";s.style.top=Math.random()*90+"vh";s.style.transform=`rotate(${Math.random()*60-30}deg)`}s.style.color=c;s.style.fontSize=o.font||"1.5em";s.textContent=txt;l.appendChild(s);addT(setTimeout(()=>{try{s.remove()}catch(e){}},6000))}},iv);addT(ti)}
+function shk(s){document.body.classList.add("sh");addT(setTimeout(()=>document.body.classList.remove("sh"),s*1000))}
+function gl(s){card.classList.add("gl");addT(setTimeout(()=>card.classList.remove("gl"),s*1000))}
+
+function ren(id){
+  clearFX();locked=false;card.style.display="block";
+  const q=T[id];qnum.textContent="第 "+(typeof id==="string"?"?":id)+" 题";
+  qtx.textContent=q.t;op.innerHTML="";
+  q.o.forEach((t,i)=>{const b=document.createElement("button");b.className="opt";b.textContent=t;b.onclick=()=>ch(id,i);op.appendChild(b)});
+}
+function dis(){locked=true;[...op.children].forEach(b=>b.style.pointerEvents="none")}
+
+function end(id){
+  clearFX();card.style.display="none";es.style.display="flex";
+  let prefix="";
+  if(id===1)prefix="结局一：";
+  if(id===2)prefix="结局二：";
+  if(id===3)prefix="结局三：";
+  et.style.color=E[id].c;et.textContent=prefix+E[id].n;
+  if(id===3){addT(setTimeout(()=>{spam("融为一体吧","#c00",9,{interval:120,per:3});spam("融为一体吧","#08f",9,{interval:140,per:2})},3000))}
+  addT(setTimeout(()=>{clearFX();es.style.display="none";document.body.className="";$("title-screen").style.display="block"},id===3?12000:5000));
+}
+
+function start(){$("title-screen").style.display="none";ac();startBg();$("music-btn").textContent="♪ 音乐关";ren(1)}
+
+function ch(id,i){
+if(locked)return;locked=true;
+switch(id){
+case 1:if(i===3)bf(3,()=>ren(2));else ren(2);break;
+case 2:if(i===0)spam("那就好^ ^","rgba(180,40,40,0.35)",6,{mode:"fall",interval:180,per:2,font:"1.3em",done:()=>ren(3)});else if(i===1){jump(I1,400);addT(setTimeout(()=>ren(3),450))}else ren(3);break;
+case 3:if(i===0){gl(1.2);shk(1);addT(setTimeout(()=>ren(1),1300))}else if(i===3){spam("回头","#f00",6,{interval:120,per:4,font:"1.8em",done:()=>ren(4)});shk(0.8)}else ren(4);break;
+case 4:if(i===1)wf(4,()=>ren(5));else if(i===3){jump(I2,250);addT(setTimeout(()=>ren(5),300))}else ren(5);break;
+case 5:if(i===0){knock(5);addT(setTimeout(()=>ren(6),5000))}else if(i===1){big("我在","#f00","4em",2500,()=>big("别怕^ ^","#f00","3.5em",2500,()=>ren(6)))}else if(i===3){const tx=T[5].o;let f=true,cnt=0;const iv=setInterval(()=>{cnt++;if(cnt>20){clearInterval(iv);ren(6);return}[...op.children].forEach((b,j)=>{b.textContent=f?(j===3?"你希望我来吗":"没想到吧"):tx[j]});f=!f},200);addT(iv);addT(setTimeout(()=>{clearInterval(iv);ren(6)},4300))}else ren(6);break;
+case 6:if(i===3){skip5=true;ren(5)}else ren(7);break;
+case 7:if(i===2){const d=document.createElement("div");d.className="cb";d.style.color="#f00";d.style.fontSize="2em";d.style.opacity=0;d.style.transition="opacity 2.5s";d.textContent="我很重吗(Ｔ▽Ｔ)";document.body.appendChild(d);addT(setTimeout(()=>d.style.opacity=1,50));addT(setTimeout(()=>{d.remove();ren(8)},4000))}else ren(8);break;
+case 8:if(i===3){c8++;if(c8>3){c8=0;end(1)}else{ren(8)}}else ren(9);break;
+case 9:ren(10);addT(setTimeout(()=>ren(11),3000));break;
+case 10:if(from15b){from15b=false;end(2);return}if(from19c){from19c=false;end(3);return}ren(11);break;
+case 11:if(i===0||i===1||i===2){spam("我的","#f00",4,{interval:100,per:3,font:"1.6em"});spam("我的","#08f",4,{interval:130,per:2,font:"1.6em",done:()=>ren(12)})}else ren(12);break;
+case 12:if(i===2||i===3){ren(10);addT(setTimeout(()=>shk(0.8),6000))}else ren(13);break;
+case 13:if(i===1){ren(9);addT(setTimeout(()=>ren(14),500))}else if(i===3){c13++;if(c13>10){c13=0;bf(8,()=>ren(14))}else ren(13)}else ren(14);break;
+case 14:ren(15);break;
+case 15:if(i===1){from15b=true;ren("H1")}else if(i===2||i===3){ren(14)}else ren(16);break;
+case 16:if(i===1){bf(1,()=>big("你是吗？","#f00","3.5em",4000,()=>ren(17)))}else if(i===3){spam("喜欢你","#08f",4,{interval:100,per:3,font:"1.6em"});addT(setTimeout(()=>spam("▓▒░▒#%＠&","#f0a",4,{interval:80,per:4,font:"1.4em",done:()=>end(2)}),4000))}else ren(17);break;
+case 17:addT(setTimeout(()=>{qtx.textContent="如果有一天我发现对方不是只看着你，你会？";[...op.children].forEach(b=>b.textContent="选我")},2500));addT(setTimeout(()=>ren(18),6500));break;
+case 18:dis();addT(setTimeout(()=>spam("为什么","#f00",4,{interval:100,per:4,font:"1.8em"}),4500));addT(setTimeout(()=>ring(5),4500));addT(setTimeout(()=>ren(19),9500));break;
+case 19:if(i===1){spam("爱你","#f00",4,{mode:"fall",interval:150,per:3,font:"1.5em"});spam("喜欢你","#f00",4,{mode:"fall",interval:180,per:2,font:"1.5em"});spam("最爱你","#f00",4,{mode:"fall",interval:200,per:2,font:"1.5em",done:()=>ren(20)})}else if(i===2){from19c=true;ren(10)}else ren(20);break;
+case 20:if(i===0)spam("我在","#f00",3,{interval:80,per:6,font:"1.8em",done:()=>end(1)});else if(i===1)spam("别怕：）","#f00",3,{interval:100,per:4,font:"1.6em",done:()=>end(2)});else if(i===2)spam("回头","#f00",3,{interval:80,per:6,font:"1.8em",done:()=>end(1)});else if(i===3)spam("你终于█▓▒░█▓▒░","#08f",3,{interval:100,per:4,font:"1.6em",done:()=>end(3)});break;
+case "H1":end(2);break;
+case "H2":end(3);break;
+}
+}
+</script>
+</body>
+</html>
